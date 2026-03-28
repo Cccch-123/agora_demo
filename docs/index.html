@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agora Agent Studio Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Agora Agent Studio Voice Demo</h1>
+      <p class="hint">Minimal test flow: create session, join RTC, start agent.</p>
+
+      <label for="userName">User name</label>
+      <input id="userName" type="text" placeholder="test-user" maxlength="64" />
+
+      <div class="actions">
+        <button id="startBtn">Start Test</button>
+        <button id="endBtn" disabled>End Test</button>
+      </div>
+
+      <section class="panel">
+        <h2>Status</h2>
+        <p id="statusText">Idle</p>
+      </section>
+
+      <section class="panel">
+        <h2>Logs</h2>
+        <pre id="logText"></pre>
+      </section>
+    </main>
+
+    <script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

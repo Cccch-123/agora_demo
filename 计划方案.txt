@@ -1,0 +1,425 @@
+Agora Agent Studio Demo 开发任务书（含 GitHub + Render 部署）
+一、项目目标
+
+开发一个最小可运行的 Agora Agent Studio 语音 Demo，让测试用户通过一个公网网页链接，在浏览器中直接和已发布的 agent 语音对话。
+
+整体方案固定为：
+
+前端：纯 HTML / CSS / JavaScript
+前端托管：GitHub Pages
+后端：Python + FastAPI
+后端托管：Render 免费 Web Service
+Agora 流程：前端先加入 RTC 频道，后端再调用 Agora Conversational AI 接口启动 agent 加入同一频道。这是 Agora 官方 quickstart 的标准流程。
+二、最终交付结果
+
+最终应交付以下内容：
+
+1. 一个可公网访问的前端链接
+
+例如：
+
+https://<github用户名>.github.io/<仓库名>/
+
+用户打开后可以：
+
+输入名字
+点击开始测试
+授权麦克风
+与 agent 语音对话
+点击结束退出
+2. 一个可公网访问的后端 API
+
+例如：
+
+https://<render服务名>.onrender.com
+
+至少包含：
+
+GET /health
+POST /session
+POST /start-agent
+3. 两个仓库或一个 monorepo
+
+推荐两个目录：
+
+project-root/
+  frontend/
+  backend/
+三、系统架构
+前端职责
+
+前端负责：
+
+展示最小网页
+请求后端创建会话
+使用 Agora Web SDK 加入 RTC 频道
+打开麦克风并发布本地音频
+调用后端启动 agent
+接收并播放 agent 的音频
+后端职责
+
+后端负责：
+
+健康检查
+生成频道名、uid、RTC token
+调用 Agora REST API 启动 agent
+保护敏感配置和密钥
+Agora 职责
+承载 RTC 频道
+让用户和 agent 在同一频道实时交互
+Agent Studio 已发布 agent 由后端拉起加入频道
+四、项目目录结构
+
+推荐使用一个仓库两个目录，方便统一管理：
+
+project-root/
+  frontend/
+    index.html
+    styles.css
+    app.js
+    README.md
+
+  backend/
+    app.py
+    requirements.txt
+    .env.example
+    README.md
+
+如果 Codex 觉得更合适，也可以拆成两个独立仓库，但默认先按一个仓库两个目录实现。
+
+五、前端开发要求
+页面元素
+
+前端页面至少包含：
+
+标题
+用户名输入框
+“开始测试”按钮
+“结束测试”按钮
+状态显示区域
+日志或错误提示区域
+前端交互流程
+用户输入名字
+点击“开始测试”
+前端调用后端 POST /session
+后端返回：
+appId
+channelName
+uid
+rtcToken
+前端使用 Agora Web SDK 加入频道
+前端打开麦克风并发布本地音频
+前端调用后端 POST /start-agent
+后端启动 agent 加入同一频道
+前端订阅远端音频并播放
+用户点击“结束测试”后离开频道并清理资源
+前端约束
+前端不得包含任何 Agora 敏感密钥
+前端不得直接调用带密钥的 Agora REST 接口
+页面样式保持最小可用
+要有状态提示，尤其提示：
+麦克风授权中
+正在加入频道
+正在唤醒后端
+正在启动 agent
+首次访问 Render 可能较慢
+六、后端开发要求
+技术栈
+Python 3.11+
+FastAPI
+Uvicorn
+python-dotenv
+requests 或 httpx
+后端接口
+1. GET /health
+
+返回：
+
+{"ok": true}
+2. POST /session
+
+作用：
+
+生成随机频道名
+生成 uid
+生成 RTC token
+返回前端入会参数
+
+请求示例：
+
+{
+  "user_name": "test-user"
+}
+
+返回示例：
+
+{
+  "appId": "xxx",
+  "channelName": "demo-abc123",
+  "uid": 12345,
+  "rtcToken": "xxx",
+  "expiresAt": 1712345678
+}
+3. POST /start-agent
+
+作用：
+
+调用 Agora Conversational AI 的 join 或等价启动接口
+让已发布的 agent 加入指定频道
+
+请求示例：
+
+{
+  "channelName": "demo-abc123",
+  "uid": 12345
+}
+
+返回示例：
+
+{
+  "ok": true,
+  "agentId": "xxx",
+  "raw": {}
+}
+4. 可选 POST /stop-agent
+
+如果接口支持则实现；如果暂时不做，至少保证前端退出不报错。
+
+七、环境变量要求
+
+后端必须通过环境变量读取所有敏感配置，禁止硬编码。
+
+.env.example：
+
+AGORA_APP_ID=
+AGORA_APP_CERTIFICATE=
+AGORA_CUSTOMER_ID=
+AGORA_CUSTOMER_SECRET=
+AGORA_AGENT_NAME=
+AGORA_PIPELINE_ID=
+FRONTEND_ORIGIN=
+
+说明：
+
+FRONTEND_ORIGIN 用于 CORS
+所有 Agora 敏感值只允许出现在后端环境变量中
+.env 文件不能提交到 Git
+八、GitHub 仓库要求
+Git 要求
+
+Codex 需要初始化 Git 仓库，并整理好以下内容：
+
+.gitignore
+README.md
+frontend/README.md
+backend/README.md
+.env.example
+.gitignore 至少包含
+.env
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.venv/
+README 必须包含
+项目简介
+本地运行方法
+GitHub Pages 部署方法
+Render 部署方法
+环境变量配置方法
+常见问题排查
+九、GitHub Pages 部署要求
+
+GitHub Pages 用于托管纯静态前端，适合这个最小 demo。
+
+Codex 需要完成的内容
+确保前端代码能以纯静态方式运行
+前端 API 地址可配置，例如在 app.js 顶部定义：
+const API_BASE_URL = "https://your-render-service.onrender.com";
+页面资源路径使用相对路径，避免 GitHub Pages 子路径问题
+前端代码推到 GitHub 后，可以通过仓库设置开启 Pages
+GitHub Pages 部署步骤（写进 README）
+将前端代码提交到 GitHub 仓库
+打开仓库 Settings
+找到 Pages
+在 Build and deployment 中选择：
+Source: Deploy from a branch
+Branch: main
+Folder: /frontend 如果采用单仓库子目录不方便，则建议将前端单独放到一个前端仓库；否则可改成将前端构建结果放到根目录或 docs/
+保存后等待 GitHub 生成访问地址
+推荐实现方式
+
+为了让 GitHub Pages 最简单，建议 Codex 采用下面二选一：
+
+方案 A：前端单独仓库
+
+最简单，Pages 直接发布根目录
+
+方案 B：一个仓库，把前端文件放到 docs/
+
+GitHub Pages 可以直接发布 docs/ 目录
+
+如果继续保持 frontend/ 目录，Codex 需要额外处理 Pages 发布路径，容易麻烦。
+因此建议最终实现时：前端静态文件放在 docs/ 目录，后端放在 backend/。
+
+最终推荐目录改为：
+
+project-root/
+  docs/
+    index.html
+    styles.css
+    app.js
+
+  backend/
+    app.py
+    requirements.txt
+    .env.example
+十、Render 部署要求
+
+Render 支持部署 Python Web Service，免费档可用于测试和 demo，但会冷启动和休眠。
+
+Codex 需要完成的内容
+后端项目可直接被 Render 识别
+requirements.txt 完整
+启动命令明确
+健康检查接口可用
+环境变量清晰
+Render 部署步骤（写进 README）
+注册并登录 Render
+连接 GitHub 仓库
+点击 New + → Web Service
+选择后端所在仓库
+配置：
+Runtime: Python
+Root Directory: backend
+
+Build Command:
+
+pip install -r requirements.txt
+
+Start Command:
+
+uvicorn app:app --host 0.0.0.0 --port $PORT
+设置环境变量：
+AGORA_APP_ID
+AGORA_APP_CERTIFICATE
+AGORA_CUSTOMER_ID
+AGORA_CUSTOMER_SECRET
+AGORA_AGENT_NAME
+AGORA_PIPELINE_ID
+FRONTEND_ORIGIN
+点击 Deploy
+部署成功后记录公网地址，例如：
+https://your-service.onrender.com
+Render 使用注意事项
+免费服务可能在空闲后休眠
+再次访问时会自动唤醒
+第一次请求可能比较慢
+前端要提示用户“首次启动可能需要等待几十秒”
+这些都是 Render 免费服务的正常现象。
+十一、本地开发要求
+
+Codex 还要保证本地能跑通。
+
+后端本地运行
+
+在 backend/ 目录执行：
+
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app:app --reload
+前端本地运行
+
+建议用最简单的静态服务，例如：
+
+cd docs
+python -m http.server 8080
+
+然后打开浏览器访问本地页面进行联调。
+
+十二、开发顺序要求
+
+必须按以下顺序开发：
+
+第一步
+
+后端初始化：
+
+FastAPI 骨架
+/health
+/session
+CORS
+.env 读取
+第二步
+
+RTC token 生成逻辑
+
+第三步
+
+接入 Agora 启动 agent 接口
+
+第四步
+
+前端页面实现：
+
+输入框
+开始按钮
+结束按钮
+状态区
+调 /session
+RTC 入会
+调 /start-agent
+第五步
+
+本地联调通过
+
+第六步
+
+部署到 Render
+
+第七步
+
+部署到 GitHub Pages
+
+第八步
+
+修改前端 API 地址为 Render 公网地址并再次验证
+
+十三、日志和错误处理要求
+后端日志必须输出
+创建 session 成功
+生成频道名和 uid
+Agora 启动 agent 请求结果
+HTTP 状态码
+错误信息
+环境变量缺失提示
+前端必须提示
+麦克风授权失败
+RTC 入会失败
+启动 agent 失败
+Render 冷启动等待
+当前连接状态
+十四、验收标准
+
+满足以下条件视为完成：
+
+GitHub 仓库已建立并结构清晰
+docs/ 下前端可由 GitHub Pages 发布
+backend/ 可在 Render 成功部署
+页面打开后可点击开始测试
+浏览器能成功获取麦克风权限
+用户能成功加入频道
+后端能成功启动已发布 agent
+浏览器能听到 agent 音频
+页面可点击结束退出
+README 包含完整部署说明
+十五、对 Codex 的最终要求
+
+请先实现最小可运行版本，优先级如下：
+
+跑通功能 > 清晰日志 > 能部署 > 再考虑优化结构
+
+不要先做复杂 UI，不要先做多用户，不要先做数据库。
+先把“GitHub Pages 前端 + Render 后端 + Agora agent 对话”这一条链路完整打通。
